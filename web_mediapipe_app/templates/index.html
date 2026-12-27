@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <title>SignBridge — Real Time Sign Language Interpretation for Inclusive Communication</title>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <meta content="SignBridge, real-time sign language interpretation, ASL, computer vision, MediaPipe, accessibility" name="keywords" />
+    <meta content="SignBridge: Real Time Sign Language Interpretation for Inclusive Communication — Individual project by Tanmay Shewale (2025–26)." name="description" />
+
+    <!-- Google Web Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+    <!-- Bootstrap 5 & Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+
+    <style>
+        :root {
+            --sb-bg: #070b14;
+            --sb-surface: #0f172a;
+            --sb-card: rgba(15, 23, 42, 0.85);
+            --sb-border: rgba(148, 163, 184, 0.18);
+            --sb-accent: #38bdf8;
+            --sb-accent-strong: #0ea5e9;
+            --sb-text: #f1f5f9;
+            --sb-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            font-family: "Inter", sans-serif;
+            color: var(--sb-text);
+            background:
+                radial-gradient(circle at 12% 18%, rgba(56, 189, 248, 0.14), transparent 36%),
+                radial-gradient(circle at 88% 12%, rgba(99, 102, 241, 0.14), transparent 38%),
+                linear-gradient(180deg, #070b14 0%, #0b1220 55%, #070b14 100%);
+        }
+
+        h1, h2, h3, h4, h5 {
+            font-family: "Plus Jakarta Sans", sans-serif;
+        }
+
+        .sb-navbar {
+            background: rgba(7, 11, 20, 0.88);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--sb-border);
+        }
+
+        .sb-brand-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--sb-accent), #6366f1);
+            color: #070b14;
+            font-weight: 800;
+            font-size: 1.05rem;
+            letter-spacing: -0.02em;
+        }
+
+        .sb-panel {
+            background: var(--sb-card);
+            border: 1px solid var(--sb-border);
+            border-radius: 16px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+        }
+
+        .sb-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.35rem 0.8rem;
+            border-radius: 999px;
+            background: rgba(56, 189, 248, 0.12);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            color: #7dd3fc;
+            font-size: 0.8rem;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+        }
+
+        .sb-live-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #22c55e;
+            box-shadow: 0 0 10px rgba(34, 197, 94, 0.7);
+            display: inline-block;
+        }
+
+        .sb-video-frame {
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            object-fit: cover;
+            border-radius: 12px;
+            border: 1px solid var(--sb-border);
+            background: #020617;
+        }
+
+        .sb-carousel-img {
+            width: 100%;
+            height: 360px;
+            object-fit: contain;
+            background: #0b1220;
+            border-radius: 12px;
+            border: 1px solid var(--sb-border);
+            padding: 0.5rem;
+        }
+
+        .sb-output-input {
+            background: #020617 !important;
+            border: 1px solid var(--sb-border) !important;
+            color: var(--sb-text) !important;
+            font-weight: 600;
+            letter-spacing: 0.01em;
+        }
+
+        .sb-output-input::placeholder {
+            color: var(--sb-muted);
+            font-weight: 400;
+        }
+
+        .sb-info-card {
+            background: var(--sb-card);
+            border: 1px solid var(--sb-border);
+            border-radius: 14px;
+            padding: 1.5rem;
+            height: 100%;
+        }
+
+        .sb-info-label {
+            color: var(--sb-accent);
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            margin-bottom: 0.4rem;
+        }
+
+        .sb-muted {
+            color: var(--sb-muted);
+        }
+
+        .sb-footer {
+            border-top: 1px solid var(--sb-border);
+            background: rgba(2, 6, 23, 0.9);
+        }
+
+        .sb-footer a {
+            color: #7dd3fc;
+            text-decoration: none;
+        }
+
+        .sb-footer a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-expand-lg sticky-top sb-navbar py-3">
+        <div class="container">
+            <a href="#" class="navbar-brand d-flex align-items-center gap-3 text-decoration-none text-white">
+                <span class="sb-brand-badge" aria-hidden="true">SB</span>
+                <div class="d-flex flex-column lh-sm">
+                    <span class="fw-bold fs-5">SignBridge</span>
+                    <small class="sb-muted" style="font-size: 0.72rem;">Matoshri Aasarabai Institute of Technology and Research Centre</small>
+                </div>
+            </a>
+            <span class="sb-tag d-none d-md-inline-flex">
+                <span class="sb-live-dot" aria-hidden="true"></span>
+                Academic Year 2025–26
+            </span>
+        </div>
+    </nav>
+
+    <!-- Main Interpretation Workspace -->
+    <main class="container py-5">
+        <div class="text-center text-lg-start mb-4">
+            <span class="sb-tag mb-3">
+                <i class="bi bi-hand-index-thumb"></i>
+                Individual Project &middot; Real-Time ASL Interpretation
+            </span>
+            <h1 class="display-5 fw-bold text-white mb-2">SignBridge</h1>
+            <p class="lead sb-muted mb-0">
+                Real Time Sign Language Interpretation for Inclusive Communication
+            </p>
+        </div>
+
+        <div class="row g-4 align-items-stretch">
+            <!-- Reference Charts Carousel -->
+            <div class="col-12 col-lg-5">
+                <div class="sb-panel p-3 p-md-4 h-100 d-flex flex-column">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <h2 class="h5 fw-bold mb-0">Sign Language Reference</h2>
+                        <span class="badge text-bg-secondary">33 Classes</span>
+                    </div>
+
+                    <div id="carouselId" class="carousel slide my-auto" data-bs-interval="false">
+                        <div class="carousel-inner rounded">
+                            <div class="carousel-item active">
+                                <img src="{{ url_for('static', filename='hand-signs-of-the-ASL-Language.png') }}"
+                                    class="sb-carousel-img" alt="American Sign Language Alphabet Reference Chart" />
+                                <p class="text-center sb-muted small mt-2 mb-0">ASL Alphabet (A–Z)</p>
+                            </div>
+                            <div class="carousel-item">
+                                <img src="{{ url_for('static', filename='custom-signs.jpg') }}"
+                                    class="sb-carousel-img" alt="Custom Sign Language Words Reference Chart" />
+                                <p class="text-center sb-muted small mt-2 mb-0">Common Words &amp; Phrases</p>
+                            </div>
+                        </div>
+                        <button class="carousel-control-prev" type="button" data-bs-target="#carouselId"
+                            data-bs-slide="prev" aria-label="Previous reference chart">
+                            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                            <span class="visually-hidden">Previous</span>
+                        </button>
+                        <button class="carousel-control-next" type="button" data-bs-target="#carouselId"
+                            data-bs-slide="next" aria-label="Next reference chart">
+                            <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                            <span class="visually-hidden">Next</span>
+                        </button>
+                    </div>
+
+                    <p class="sb-muted small mt-3 mb-0">
+                        Use the arrows to switch between the ASL alphabet chart and supported word gestures.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Live Webcam Feed & Output Controls -->
+            <div class="col-12 col-lg-7">
+                <div class="sb-panel p-3 p-md-4 h-100 d-flex flex-column">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <h2 class="h5 fw-bold mb-0">Live Sign Detection</h2>
+                        <span class="badge rounded-pill text-bg-info text-dark">MediaPipe + Random Forest</span>
+                    </div>
+
+                    <img src="{{ url_for('video_feed') }}" class="sb-video-frame"
+                        alt="Live webcam feed with real-time sign language detection" />
+
+                    <div class="mt-3">
+                        <label for="translatedText" class="form-label small sb-muted mb-1">Recognized Text</label>
+                        <div class="d-flex flex-column flex-sm-row gap-2">
+                            <input type="text" id="translatedText" class="form-control form-control-lg sb-output-input"
+                                placeholder="Detected sign will appear here..." aria-label="Translated text" />
+                            <div class="d-flex gap-2">
+                                <button type="button" id="resetButton" class="btn btn-outline-danger btn-lg px-4">
+                                    <i class="bi bi-arrow-counterclockwise me-1"></i>Reset
+                                </button>
+                                <button type="button" id="speakButton" class="btn btn-info btn-lg text-dark fw-semibold px-4">
+                                    <i class="bi bi-volume-up me-1"></i>Speak
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Individual Project Details -->
+        <section class="mt-5 pt-3" aria-labelledby="project-info-heading">
+            <div class="d-flex flex-column flex-md-row align-items-md-end justify-content-between mb-4">
+                <div>
+                    <span class="sb-info-label d-block">Project Profile</span>
+                    <h2 id="project-info-heading" class="h3 fw-bold text-white mb-0">Individual Project Information</h2>
+                </div>
+                <span class="sb-muted small mt-2 mt-md-0">Single-Developer Project &middot; 2025–26</span>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-12 col-md-6">
+                    <div class="sb-info-card">
+                        <div class="sb-info-label">
+                            <i class="bi bi-person me-1"></i>Project Developer
+                        </div>
+                        <h3 class="h5 fw-bold text-white mb-1">Tanmay Shewale</h3>
+                        <p class="sb-muted small mb-0">Individual / Single-Developer Project</p>
+                    </div>
+                </div>
+
+                <div class="col-12 col-md-6">
+                    <div class="sb-info-card">
+                        <div class="sb-info-label">
+                            <i class="bi bi-mortarboard me-1"></i>Project Guide
+                        </div>
+                        <h3 class="h5 fw-bold text-white mb-1">Prof. Mr. Mahesh P. Bhandakkar</h3>
+                        <p class="sb-muted small mb-0">Academic Supervision &amp; Guidance</p>
+                    </div>
+                </div>
+
+                <div class="col-12 col-md-8">
+                    <div class="sb-info-card">
+                        <div class="sb-info-label">
+                            <i class="bi bi-building me-1"></i>Institution
+                        </div>
+                        <h3 class="h5 fw-bold text-white mb-0">Matoshri Aasarabai Institute of Technology and Research Centre</h3>
+                    </div>
+                </div>
+
+                <div class="col-12 col-md-4">
+                    <div class="sb-info-card">
+                        <div class="sb-info-label">
+                            <i class="bi bi-calendar-event me-1"></i>Academic Year
+                        </div>
+                        <h3 class="h5 fw-bold text-white mb-0">2025–26</h3>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer with Separate Open-Source Attribution -->
+    <footer class="sb-footer py-4 mt-5">
+        <div class="container">
+            <div class="row g-3 align-items-center">
+                <div class="col-12 col-md-6 text-center text-md-start">
+                    <div class="fw-semibold text-white">SignBridge &middot; Real Time Sign Language Interpretation for Inclusive Communication</div>
+                    <div class="sb-muted small">
+                        Developer: Tanmay Shewale &middot; Matoshri Aasarabai Institute of Technology and Research Centre (2025–26)
+                    </div>
+                </div>
+                <div class="col-12 col-md-6 text-center text-md-end">
+                    <div class="sb-muted small">
+                        Open-source core adapted from
+                        <a href="https://github.com/uzibytes/sign2text" target="_blank" rel="noopener noreferrer">uzibytes/sign2text</a>
+                        (MIT License &copy; 2024 Ujjwal Raj, Krishna Raj, Prashant Kumar, Rajnish Puri).
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Bootstrap Bundle & Socket.IO -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.socket.io/4.0.1/socket.io.min.js"></script>
+    <script>
+        // Disable automatic carousel cycling
+        var carouselElement = document.getElementById("carouselId");
+        if (carouselElement && typeof bootstrap !== "undefined") {
+            new bootstrap.Carousel(carouselElement, {
+                interval: false,
+                wrap: false
+            });
+        }
+
+        // Socket.IO live prediction listener
+        const socket = io();
+        socket.on("prediction", function (data) {
+            const translatedText = document.getElementById("translatedText");
+            if (translatedText && data && typeof data.text === "string") {
+                translatedText.value = data.text;
+            }
+        });
+
+        // Reset button functionality
+        document.getElementById("resetButton").addEventListener("click", function () {
+            document.getElementById("translatedText").value = "";
+        });
+
+        // Text-to-Speech via Web Speech API
+        document.getElementById("speakButton").addEventListener("click", function () {
+            const text = document.getElementById("translatedText").value;
+            if (!text || !("speechSynthesis" in window)) return;
+            const utterance = new SpeechSynthesisUtterance(text);
+            const voices = speechSynthesis.getVoices();
+            utterance.voice = voices.find(function (voice) {
+                return voice.name === "Google UK English Female";
+            }) || voices[0] || null;
+            utterance.rate = 1.0;
+            speechSynthesis.speak(utterance);
+        });
+    </script>
+</body>
+
+</html>
